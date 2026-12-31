@@ -1,1 +1,134 @@
+name: Build Debug APK
 
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify web assets in www/
+        run: |
+          test -f www/index.html
+          echo "Found www/index.html"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses & Verify Packages
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "Using SDK_ROOT=$SDK_ROOT"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
+          fi
+
+      - name: Ensure Capacitor project files
+        run: |
+          if [ ! -f package.json ]; then
+            cat <<'EOF' > package.json
+          {
+            "name": "kycflow-studio",
+            "version": "2.0.0",
+            "private": true,
+            "scripts": {
+              "cap:sync": "npx cap sync android"
+            },
+            "dependencies": {
+              "@capacitor/core": "^6.1.2",
+              "@capacitor/android": "^6.1.2"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^6.1.2"
+            }
+          }
+          EOF
+          fi
+
+          if [ ! -f capacitor.config.json ]; then
+            cat <<'EOF' > capacitor.config.json
+          {
+            "appId": "com.kycflow.studio",
+            "appName": "KYCflow Studio",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          fi
+
+      - name: Install dependencies
+        run: |
+          npm install --no-audit --no-fund
+          node -e "const pkg = require('./package.json'); if (!pkg.dependencies || !pkg.dependencies['@capacitor/android']) { process.exit(1); }"
+
+      - name: Add & Sync Capacitor Android
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Ensure Camera & Network Permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8")
+
+          permissions = [
+              "android.permission.CAMERA",
+              "android.permission.INTERNET",
+              "android.permission.READ_EXTERNAL_STORAGE",
+              "android.permission.WRITE_EXTERNAL_STORAGE",
+          ]
+
+          missing = [
+              f'    <uses-permission android:name="{perm}" />'
+              for perm in permissions
+              if perm not in content
+          ]
+
+          if missing and "<application" in content:
+              insert_block = "\n".join(missing) + "\n"
+              content = content.replace("<application", insert_block + "    <application", 1)
+              manifest.write_text(content, encoding="utf-8")
+          PY
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kycflow-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

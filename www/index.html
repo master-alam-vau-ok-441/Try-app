@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KYCflow Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <button id="btnBack" class="icon-btn hidden" aria-label="Back">←</button>
+      <div id="headerTitle" class="brand-spacer"></div>
+      <div class="top-actions">
+        <span class="pill" title="Presets">👑</span>
+        <span class="pill" title="Alerts">🔔</span>
+      </div>
+    </header>
+
+    <!-- HOME SCREEN -->
+    <main id="screen-home" class="screen active">
+      <div class="glow-orb"></div>
+      <div class="home-grid">
+        <button class="tile" data-screen="cam">
+          <span class="tile-ico cyan">🎥</span>
+          <span class="tile-label cyan">VIRTUAL CAMERA</span>
+        </button>
+        <button class="tile" data-screen="ai">
+          <span class="tile-ico purple">✨</span>
+          <span class="tile-label purple">DEEPFAKE AI</span>
+        </button>
+        <button class="tile" data-screen="obs">
+          <span class="tile-ico amber">📡</span>
+          <span class="tile-label amber">OBS CONNECT</span>
+        </button>
+        <button class="tile" data-screen="doc">
+          <span class="tile-ico green">📄</span>
+          <span class="tile-label green">CREATE DOC</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- VIRTUAL CAMERA -->
+    <section id="screen-cam" class="screen">
+      <div class="card dashed-card">
+        <div class="card-title-center">Add Photo &amp; Video</div>
+        <div class="picker-grid">
+          <label class="picker-box">
+            <input type="file" id="camPhotoInput" accept="image/*" hidden />
+            <span class="picker-ico">📷</span>
+            <span id="camPhotoName">Photo</span>
+          </label>
+          <label class="picker-box">
+            <input type="file" id="camVideoInput" accept="video/*" hidden />
+            <span class="picker-ico">🎬</span>
+            <span id="camVideoName">Video</span>
+          </label>
+        </div>
+        <div id="camPreviewWrap" class="preview-wrap hidden">
+          <img id="camImgPreview" class="hidden" alt="Photo preview" />
+          <video id="camVideoPreview" class="hidden" controls loop muted playsinline></video>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toggle-row">
+          <span>🛡️ Clean Frame Filter</span>
+          <input type="checkbox" id="tglClean" class="switch" />
+        </div>
+        <div class="toggle-row">
+          <span>👁️ Liveness Overlay</span>
+          <input type="checkbox" id="tglLiveness" class="switch" />
+        </div>
+        <div class="toggle-row">
+          <span>🎲 Random Session Tag</span>
+          <input type="checkbox" id="tglSession" class="switch" />
+        </div>
+
+        <button id="btnAppDropdown" class="select-btn">
+          <span>▦ <span id="selectedAppLabel">Select a target media profile</span></span>
+          <span id="appChevron">⌄</span>
+        </button>
+        <div id="appDropdownPanel" class="dropdown-panel hidden">
+          <input id="appSearch" type="text" placeholder="Search profile..." />
+          <div id="appList" class="app-list"></div>
+        </div>
+
+        <button id="btnInject" class="cta-gradient">🔧 Load Camera Feed (Preview)</button>
+      </div>
+
+      <div class="terminal-card">
+        <div class="terminal-head">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="term-title">system@terminal:~ process_log</span>
+          <span id="pipeStatus" class="status-pill">STANDBY</span>
+        </div>
+        <pre id="camLog" class="terminal-body">[SYS_READY] Media Pipeline Controller Ready.
+[INFO] Select a photo/video and profile, then click Load Camera Feed.
+system@terminal:~# █</pre>
+      </div>
+    </section>
+
+    <!-- DEEPFAKE AI -->
+    <section id="screen-ai" class="screen">
+      <div class="card dashed-card">
+        <div class="picker-grid">
+          <label class="picker-box">
+            <input type="file" id="faceInput" accept="image/*" hidden />
+            <span class="picker-ico">👤</span>
+            <span id="faceName">Upload Face</span>
+          </label>
+          <label class="picker-box">
+            <input type="file" id="targetInput" accept="image/*,video/*" hidden />
+            <span class="picker-ico">🖼️</span>
+            <span id="targetName">Upload Target</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">✨ Quick Motion Presets</div>
+        <div class="chip-row" id="presetChips">
+          <button type="button" class="chip active" data-preset="Head Rotation">Head Rotation</button>
+          <button type="button" class="chip" data-preset="Natural Liveness">Natural Liveness</button>
+          <button type="button" class="chip" data-preset="Blink & Nod">Blink &amp; Nod</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">✨ Motion Generation Prompt</div>
+        <textarea id="aiPrompt" maxlength="500" rows="4" placeholder="Describe your custom motion instructions or select a preset above..."></textarea>
+        <div class="char-count"><span id="aiCount">0</span>/500 characters</div>
+      </div>
+
+      <div class="picker-grid">
+        <button type="button" class="mode-btn active" data-mode="Video Output">🎬 Video Output</button>
+        <button type="button" class="mode-btn" data-mode="Image Output">🖼️ Image Output</button>
+      </div>
+
+      <button id="btnGenerateAi" class="cta-gradient">✨ Queue AI Motion Job</button>
+      <div id="aiStatus" class="helper-note">Ready</div>
+    </section>
+
+    <!-- OBS CONNECT -->
+    <section id="screen-obs" class="screen">
+      <div class="card">
+        <div class="section-label">WebSocket Server Config</div>
+        <div class="obs-grid">
+          <div>
+            <label class="mini-label">Server IP Address</label>
+            <input id="obsIp" type="text" value="127.0.0.1" />
+          </div>
+          <div>
+            <label class="mini-label">Port</label>
+            <input id="obsPort" type="text" value="4455" />
+          </div>
+        </div>
+        <label class="mini-label">Authentication Secret</label>
+        <input id="obsSecret" type="password" placeholder="Optional" />
+        <button id="btnObsConnect" class="cta-obs">⇄ ESTABLISH CONNECTION</button>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Bridge Routing Controller</div>
+        <div class="bridge-status" id="obsBridgeText">🔒 Bridge Locked (Establish connection first)</div>
+        <div class="bridge-grid">
+          <div class="mini-tile">OBS Connect<br /><small id="obsStateSmall">OFFLINE</small></div>
+          <div class="mini-tile">Virtual Feed<br /><small>STANDBY</small></div>
+          <div class="mini-tile">App Selector<br /><small>READY</small></div>
+        </div>
+        <button id="btnConnectFlow" class="ghost-btn" disabled>Connect OBS to run flow</button>
+      </div>
+    </section>
+
+    <!-- CREATE DOC (Demo / Novelty Pass Builder) -->
+    <section id="screen-doc" class="screen">
+      <div class="card dashed-card">
+        <label class="picker-box full">
+          <input type="file" id="docPhotoInput" accept="image/*" hidden />
+          <span class="picker-ico">📷</span>
+          <span id="docPhotoName">Add Photo</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Document Information (Demo Card)</div>
+        <label class="mini-label">Country *</label>
+        <select id="docCountry">
+          <option value="">Select country of identity</option>
+          <option value="Bangladesh">Bangladesh</option>
+          <option value="United States">United States</option>
+          <option value="United Kingdom">United Kingdom</option>
+        </select>
+
+        <label class="mini-label">Document Type *</label>
+        <select id="docType">
+          <option value="">Select document type</option>
+          <option value="Event Pass">Event Pass</option>
+          <option value="Demo Badge">Demo Badge</option>
+          <option value="Travel Card">Travel Card</option>
+        </select>
+
+        <div class="obs-grid">
+          <div>
+            <label class="mini-label">First Name *</label>
+            <input id="docFirst" type="text" placeholder="Enter first name" />
+          </div>
+          <div>
+            <label class="mini-label">Last Name *</label>
+            <input id="docLast" type="text" placeholder="Enter last name" />
+          </div>
+        </div>
+
+        <label class="mini-label">Date of Birth *</label>
+        <input id="docDob" type="date" />
+
+        <label class="mini-label">Gender *</label>
+        <select id="docGender">
+          <option value="">Select Gender</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <label class="mini-label">Document Number</label>
+        <input id="docNumber" type="text" placeholder="Enter document number" />
+
+        <label class="mini-label">Nationality</label>
+        <input id="docNationality" type="text" placeholder="Enter nationality" />
+
+        <button id="btnCreateDoc" class="cta-bronze">📄 Create Demo Card JSON</button>
+      </div>
+    </section>
+
+    <!-- Bottom Dock & Footer -->
+    <footer class="bottom-dock">
+      <div class="dock-icons">
+        <button class="dock-btn" data-screen="cam" title="Camera">➤</button>
+        <button class="dock-btn" data-screen="ai" title="Queue">💬</button>
+        <button class="dock-btn" data-screen="obs" title="OBS">🛒</button>
+      </div>
+      <div class="powered"><span class="dot"></span> Powered by <strong>@kycflow</strong></div>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
